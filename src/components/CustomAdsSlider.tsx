@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
-import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Expand, Minimize2, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { CustomAd } from '../types'
 import LazyImage from './LazyImage'
@@ -17,6 +17,7 @@ export default function CustomAdsSlider({ ads, onOpenUrl }: CustomAdsSliderProps
   const trackRef = useRef<HTMLDivElement | null>(null)
   const [previewImage, setPreviewImage] = useState<string | null>(null)
   const [zoomLevel, setZoomLevel] = useState(1)
+  const [fitMode, setFitMode] = useState<'contain' | 'cover'>('contain')
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
 
   const list = Array.isArray(ads) ? ads : []
@@ -51,6 +52,7 @@ export default function CustomAdsSlider({ ads, onOpenUrl }: CustomAdsSliderProps
       setPreviewImage(ad.image)
       setPreviewUrl(ad.url ?? null)
       setZoomLevel(1)
+      setFitMode('contain')
     }
   }
 
@@ -59,6 +61,7 @@ export default function CustomAdsSlider({ ads, onOpenUrl }: CustomAdsSliderProps
     setPreviewImage(null)
     setPreviewUrl(null)
     setZoomLevel(1)
+    setFitMode('contain')
     if (typeof onOpenUrl === 'function') {
       onOpenUrl(previewUrl)
       return
@@ -154,6 +157,7 @@ export default function CustomAdsSlider({ ads, onOpenUrl }: CustomAdsSliderProps
               setPreviewImage(null)
               setPreviewUrl(null)
               setZoomLevel(1)
+              setFitMode('contain')
             }}
           >
             <div
@@ -179,6 +183,18 @@ export default function CustomAdsSlider({ ads, onOpenUrl }: CustomAdsSliderProps
               >
                 <ZoomIn size={20} />
               </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setFitMode((m) => (m === 'contain' ? 'cover' : 'contain'))
+                  setZoomLevel(1)
+                }}
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20"
+                aria-label={fitMode === 'contain' ? t('fit_cover', { defaultValue: 'Cover' }) : t('fit_contain', { defaultValue: 'Contain' })}
+                title={fitMode === 'contain' ? t('fit_cover', { defaultValue: 'Cover' }) : t('fit_contain', { defaultValue: 'Contain' })}
+              >
+                {fitMode === 'contain' ? <Expand size={20} /> : <Minimize2 size={20} />}
+              </button>
               {previewUrl && (
                 <button
                   type="button"
@@ -194,6 +210,7 @@ export default function CustomAdsSlider({ ads, onOpenUrl }: CustomAdsSliderProps
                   setPreviewImage(null)
                   setPreviewUrl(null)
                   setZoomLevel(1)
+                  setFitMode('contain')
                 }}
                 className="ml-2 flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/20"
                 aria-label={t('close', { defaultValue: 'Close' })}
@@ -202,14 +219,36 @@ export default function CustomAdsSlider({ ads, onOpenUrl }: CustomAdsSliderProps
               </button>
             </div>
             <div className="min-h-0 flex-1 overflow-hidden px-2 pb-2">
-              <div className="flex h-full items-center justify-center overflow-auto">
+              <div className="flex h-full overflow-auto">
                 <img
                   src={previewImage}
                   alt=""
                   loading="lazy"
                   decoding="async"
-                  className="max-h-full max-w-full object-contain"
-                  style={{ width: `${zoomLevel * 100}%` }}
+                  className={`m-auto shrink-0 ${zoomLevel === 1 && fitMode === 'cover' ? 'object-cover' : 'object-contain'}`}
+                  style={
+                    zoomLevel === 1
+                      ? fitMode === 'cover'
+                        ? {
+                            width: '100%',
+                            minHeight: '100%',
+                            height: 'auto',
+                            maxWidth: '100%',
+                            maxHeight: 'none',
+                          }
+                        : {
+                            maxWidth: '100%',
+                            maxHeight: '100%',
+                            width: 'auto',
+                            height: 'auto',
+                          }
+                      : {
+                          maxWidth: 'none',
+                          maxHeight: 'none',
+                          width: `${zoomLevel * 100}%`,
+                          height: 'auto',
+                        }
+                  }
                   onClick={(e) => {
                     e.stopPropagation()
                     setZoomLevel((z) => (z >= 4 ? 1 : Math.min(4, z + 0.5)))
